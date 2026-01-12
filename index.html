@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QP 07 - Unified Operations Names</title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; background-color: #1a1a1a; color: #e0e0e0; margin: 0; padding: 10px; font-size: 1.1rem; }
+        .container { max-width: 500px; margin: auto; background: #262626; padding: 15px; border: 1px solid #444; border-radius: 8px; }
+        .header { text-align: center; font-weight: bold; border-bottom: 1px solid #444; padding-bottom: 10px; margin-bottom: 20px; color: #5dade2; font-size: 1.3rem; }
+        .cat-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: bold; background: #333; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+        .num-box { width: 60px; height: 35px; border: 1px solid #5dade2; text-align: center; background: #ffffff; color: #000; font-weight: bold; font-size: 1.2rem; border-radius: 4px; outline: none; }
+        .details { display: none; margin-bottom: 15px; padding: 10px 0; border-bottom: 1px solid #333; }
+        .details.open { display: block; }
+        .item-row { display: flex; justify-content: space-between; align-items: center; font-size: 1rem; margin-bottom: 12px; padding: 6px; border-bottom: 1px solid #2d2d2d; }
+        .item-name { color: #ffffff; font-weight: bold; }
+        .item-job { color: #5dade2; font-size: 0.85rem; display: block; }
+        .status-group { display: flex; gap: 8px; }
+        .status-group label { display: flex; align-items: center; gap: 2px; cursor: pointer; }
+        .status-group input { accent-color: #5dade2; width: 18px; height: 18px; }
+        .add-area { display: flex; gap: 5px; margin-top: 15px; padding: 8px; background: #2d2d2d; border-radius: 5px; }
+        .add-input-name { flex: 2; background: #1a1a1a; border: 1px solid #444; color: white; padding: 8px; border-radius: 4px; }
+        .add-select-job { flex: 1.5; background: #fff; color: #000; border-radius: 4px; font-weight: bold; }
+        .add-btn { flex: 0.5; background: #2874a6; color: white; border: none; border-radius: 4px; font-size: 1.2rem; }
+        .op-block { background: #1e1e1e; padding: 12px; margin-bottom: 15px; border-left: 3px solid #5dade2; border-radius: 4px; }
+        .op-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .op-input { background: #ffffff; color: #000; border: 1px solid #444; padding: 6px; font-size: 0.9rem; border-radius: 4px; font-weight: bold; }
+        .total-box { margin-top: 20px; border-top: 2px solid #444; padding-top: 15px; display: flex; justify-content: space-between; color: #5dade2; font-weight: bold; font-size: 1.2rem; }
+        .live-preview { margin-top: 20px; background: #1a1a1a; border: 1px dashed #5dade2; padding: 10px; border-radius: 5px; font-size: 0.9rem; }
+        .preview-title { color: #5dade2; font-weight: bold; margin-bottom: 8px; text-align: center; border-bottom: 1px solid #333; padding-bottom: 5px; cursor: pointer; }
+        .preview-item { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #262626; }
+        .footer-btns { display: flex; gap: 10px; margin-top: 15px; }
+        .btn { flex: 1; padding: 16px 5px; cursor: pointer; font-weight: bold; border-radius: 5px; font-size: 1rem; border: none; color: white; }
+        .btn-send { background: #2e7d32; }
+        .btn-abs { background: #c62828; }
+        .btn-add-small { background: #444; color: #5dade2; border: 1px solid #5dade2; font-size: 0.8rem; padding: 5px 10px; cursor: pointer; border-radius: 4px; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">QP 07 • <span id="reportDate"></span></div>
+    
+    <div id="main-fields"></div>
+
+    <div class="total-box">
+        <span>TOTAL PRS</span>
+        <input type="number" id="tt" class="num-box" oninput="logic('tt')" style="width: 80px;">
+    </div>
+
+    <div class="footer-btns">
+        <button class="btn btn-send" onclick="shareReport()">PRESENCE</button>
+        <button class="btn btn-abs" onclick="shareAbsence()">ABSENCE</button>
+    </div>
+
+    <div class="live-preview" id="livePreviewArea">
+        <div class="preview-title" onclick="shareOpsOnly()">DÉTAILS DES OPÉRATIONS (Share)</div>
+        <div id="previewContent"></div>
+    </div>
+</div>
+
+<script>
+    let config = [
+        { id: 'bf', label: 'P. FIXE', names: [['MOUSSAFIA LAHCEN', 'Pointeur'], ['BOUTKARIT KASSOU', 'Stationaire'], ['EL MARBOUHY ABDELHADI', 'Stationaire'], ['EL YAMANY LHOUSSAINE', 'Caporal'], ['EL KHAYYAT MOUHA', 'Caporal'], ['EL MSAADY SIDI AHMED', 'Caporal'], ['BOUMRIT MOHAMED', 'Tractoriste'], ['EL HANTIT EL HASSAN', 'Stationaire'], ['LAAZROUDI AMARA', 'Caporal'], ['BADRI MOHAMED', 'Magasinier']]},
+        { id: 'ff', label: 'FAUX FIXÉ', names: [['Mustapha amhal', 'Caporal'], ['Yassine', 'Caporal'], ['Hmad', 'Caporal'], ['Samir', 'Aide pointeur']]},
+        { id: 'gr', label: 'GARDIENS', names: [['H1','Gardien'],['H2','Gardien'],['H3','Gardien'],['H4','Gardien'],['H5','Gardien'],['H6','Gardien'],['H7','Gardien'],['H8','Gardien']]},
+        { id: 'cn', label: 'CONTRÔLEUR', names: [['Youssef', 'Terrain'], ['Ayoube', 'Citerne']]},
+        { id: 'md', label: 'MAIN D\'ŒUVRE', names: [] }
+    ];
+
+    const JOBS_LIST = ["Caporal", "Stationaire", "Surveillance", "Tractoriste", "Gardien", "Contrôleur", "Aide Pointeur", "Pointeur", "Magasinier"];
+    
+    const OP_DATA = ["Arcage", "Arrosage", "Bobinage", "Brumisation", "Cecidomyie", "Charge + Décharge", "Conditionnement ferme", "Contrôle", "Couture", "Débobinage", "Découpage bloc coco", "Découpe de ficelle", "Dégagement (Myrtille)", "Désehrbage", "Désinstallation isonet et adhésif", "Divers", "Eclaircissage (Taille)", "Emballage (Myrtille)", "Encadrement", "Encadrement administratif", "Encadrement support", "Encadrement technique", "Entretien Filet", "Evacuation coco", "Finition de l'évacuation des résidus", "Finition général", "Fixation rampe", "Gardiennage", "Hygienne", "Installation - Ajustement briques", "Installation adhésif", "Installation cornères", "Installation ficelle (Myrtille)", "Installation gouttières", "Installation piquet", "Irrigation + Fertilisation", "Lavage + Chaulage", "Lessivage", "Nettoyage + Evacuation", "Nettoyage gouttières", "Nivellement substrat", "Ouverture des apexes", "Palissage (Myrtille)", "Pépinière", "Pincement", "Plantation", "Pointage", "Pointage et Magasin", "Pose coco", "Pots (Myrtille)", "Ramassage des supports des tiges", "Récolte", "Repmlissage pot", "Séparation palissage", "Surveillance", "Surveillance cultures", "Taille", "Traitement", "Travaux du sol (MR)", "Triporteur (Myrtille)", "Tubing (Myrtille)", "z_Chômé"];
+
+    document.getElementById('reportDate').innerText = `le ${new Date().toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'2-digit'}).replace(/ /g, '-')}`;
+
+    function renderAll() {
+        const fieldsContainer = document.getElementById('main-fields');
+        fieldsContainer.innerHTML = '';
+        config.forEach(item => {
+            fieldsContainer.innerHTML += `
+                <div class="cat-row" onclick="toggleSection('${item.id}')">
+                    <span>${item.label}</span>
+                    <input type="number" id="${item.id}" class="num-box" oninput="logic('${item.id}')" onclick="event.stopPropagation()" value="${item.names.length || '0'}">
+                </div>
+                <div id="details-${item.id}" class="details">
+                    <div id="list-${item.id}">${item.id === 'md' ? '' : renderList(item.id, item.names)}</div>
+                    ${item.id !== 'md' ? `<div class="add-area"><input type="text" id="add-name-${item.id}" class="add-input-name" placeholder="Name"><select id="add-job-${item.id}" class="add-select-job">${JOBS_LIST.map(j => `<option value="${j}">${j}</option>`).join('')}</select><button class="add-btn" onclick="addNewItem('${item.id}')">+</button></div>` : `<div id="op-container"></div><button class="btn-add-small" onclick="addEncBlock()">+ Add Leader</button>`}
+                </div>`;
+        });
+        updateLivePreview();
+    }
+
+    function renderList(id, names) {
+        return names.map((n, idx) => {
+            let controls = (id === 'bf') ? `<div class="status-group"><label>P<input type="radio" name="${id}-${idx}" value="P" checked onchange="updateCount('${id}')"></label><label>A<input type="radio" name="${id}-${idx}" value="A" onchange="updateCount('${id}')"></label><label>R<input type="radio" name="${id}-${idx}" value="R" onchange="updateCount('${id}')"></label></div>` : `<div class="status-group"><input type="checkbox" checked onchange="updateCount('${id}')"></div>`;
+            return `<div class="item-row"><div><span class="item-name">${n[0]}</span><span class="item-job">${n[1]}</span></div>${controls}</div>`;
+        }).join('');
+    }
+
+    function toggleSection(id) {
+        const target = document.getElementById('details-' + id);
+        const isOpen = target.classList.contains('open');
+        document.querySelectorAll('.details').forEach(el => el.classList.remove('open'));
+        if (!isOpen) target.classList.add('open');
+    }
+
+    function addEncBlock() {
+        const blockId = Date.now();
+        document.getElementById('op-container').insertAdjacentHTML('beforeend', `
+            <div class="op-block" id="block-${blockId}">
+                <div class="ops-list">
+                    <div class="op-row">
+                        <select class="op-input op-sel-name" style="flex:2" onchange="updateLivePreview()">
+                            ${OP_DATA.map(o => `<option value="${o}">${o}</option>`).join('')}
+                        </select>
+                        <input type="number" class="op-input md-count" style="width:65px" placeholder="Qty" oninput="sumMD()">
+                    </div>
+                </div>
+                <button class="btn-add-small" onclick="addOpToBlock('${blockId}')">+ Op</button>
+            </div>`);
+    }
+
+    function addOpToBlock(id) {
+        document.querySelector(`#block-${id} .ops-list`).insertAdjacentHTML('beforeend', `
+            <div class="op-row">
+                <select class="op-input op-sel-name" style="flex:2" onchange="updateLivePreview()">
+                    ${OP_DATA.map(o => `<option value="${o}">${o}</option>`).join('')}
+                </select>
+                <input type="number" class="op-input md-count" style="width:65px" placeholder="Qty" oninput="sumMD()">
+            </div>`);
+    }
+
+    function sumMD() {
+        let total = 0;
+        document.querySelectorAll('.md-count').forEach(i => total += parseFloat(i.value) || 0);
+        document.getElementById('md').value = total;
+        logic('md');
+    }
+
+    function addNewItem(id) {
+        const nameInput = document.getElementById('add-name-' + id);
+        const jobSelect = document.getElementById('add-job-' + id);
+        if (!nameInput.value.trim()) return;
+        config.find(c => c.id === id).names.push([nameInput.value.trim(), jobSelect.value]);
+        renderAll();
+        toggleSection(id);
+    }
+
+    function updateCount(id) {
+        const selector = id === 'bf' ? `input[value="P"]:checked` : `input[type="checkbox"]:checked`;
+        document.getElementById(id).value = document.querySelectorAll(`#list-${id} ${selector}`).length;
+        logic(id);
+    }
+
+    function logic(src) {
+        let bf = +document.getElementById('bf').value, ff = +document.getElementById('ff').value, gr = +document.getElementById('gr').value, cn = +document.getElementById('cn').value, md = +document.getElementById('md').value, tt = +document.getElementById('tt').value;
+        if (src !== 'tt') document.getElementById('tt').value = bf + ff + gr + cn + md;
+        else document.getElementById('md').value = Math.max(0, tt - (bf + ff + gr + cn));
+        updateLivePreview();
+    }
+
+    function updateLivePreview() {
+        let summary = {};
+        
+        let encCount = 0;
+        let pointCount = 0;
+        let cleanCount = 0;
+        let survCount = 0;
+
+        ['bf', 'ff'].forEach(catId => {
+            document.querySelectorAll(`#list-${catId} .item-row`).forEach(row => {
+                const isPresent = catId === 'bf' ? row.querySelector('input[value="P"]:checked') : row.querySelector('input[type="checkbox"]:checked');
+                if (isPresent) {
+                    const job = row.querySelector('.item-job').innerText.toLowerCase();
+                    if (job.includes('caporal') || job.includes('stationaire')) {
+                        encCount++;
+                    } else if (job.includes('pointeur') || job.includes('magasinier') || job.includes('aide pointeur')) {
+                        pointCount++;
+                    } else if (job.includes('tractoriste')) {
+                        cleanCount++;
+                    } else if (job.includes('surveillance')) {
+                        survCount++;
+                    }
+                }
+            });
+        });
+
+        // تعيين القيم باستخدام أسماء OP_DATA بالضبط
+        if (encCount > 0) summary['Encadrement'] = encCount;
+        if (pointCount > 0) summary['Pointage et Magasin'] = pointCount;
+        if (cleanCount > 0) summary['Nettoyage + Evacuation'] = cleanCount;
+        if (survCount > 0) summary['Surveillance'] = survCount;
+
+        // دمج عمليات MD اليدوية
+        document.querySelectorAll('.op-row').forEach(row => {
+            let op = row.querySelector('.op-sel-name').value;
+            let qty = parseFloat(row.querySelector('.md-count').value) || 0;
+            if (qty > 0) summary[op] = (summary[op] || 0) + qty;
+        });
+
+        // Gardien & Control
+        let gr = +document.getElementById('gr').value;
+        let cn = +document.getElementById('cn').value;
+        if (gr > 0) summary['Gardiennage'] = (summary['Gardiennage'] || 0) + gr;
+        if (cn > 0) summary['Contrôle'] = (summary['Contrôle'] || 0) + cn;
+
+        let html = "";
+        for (let op in summary) {
+            html += `<div class="preview-item"><span>» ${op}</span> <b>${summary[op].toString().padStart(2, '0')}</b></div>`;
+        }
+        document.getElementById('previewContent').innerHTML = html || '<div style="text-align:center; color:#777;">Aucune donnée</div>';
+    }
+
+    function shareReport() {
+        const msg = `\`QP 07\`• \`\`\`${document.getElementById('reportDate').innerText}\`\`\`\n---------------------------------------------\n» MAIN D'ŒUVRE      :  ${document.getElementById('md').value.toString().padStart(2, '0')}\n» POSTE FIXE            :  ${document.getElementById('bf').value.toString().padStart(2, '0')}\n» FAUX FIXÉ               :  ${document.getElementById('ff').value.toString().padStart(2, '0')}\n» GARDIENS          	    :  ${document.getElementById('gr').value.toString().padStart(2, '0')}\n» Contrôleur               :  ${document.getElementById('cn').value.toString().padStart(2, '0')}\n---------------------------------------------\n\`TOTAL          :${document.getElementById('tt').value}\``;
+        window.open("https://wa.me/?text=" + encodeURIComponent(msg), '_blank');
+    }
+
+    function shareAbsence() {
+        let abs = {A:[], R:[]};
+        document.querySelectorAll(`#list-bf .item-row`).forEach(row => {
+            const sel = row.querySelector('input:checked');
+            if(sel && sel.value !== 'P') abs[sel.value].push(row.querySelector('.item-name').innerText);
+        });
+        let msg = `\`QP 07\` • \`\`\`${document.getElementById('reportDate').innerText}\`\`\`\n-----------------------------\n`;
+        if (abs.A.length) msg += `*P.FIXE Absent :*\n` + abs.A.map(a => `» ${a}`).join('\n') + `\n`;
+        if (abs.R.length) msg += `*P.FIXE Repos :*\n` + abs.R.map(r => `» ${r}`).join('\n');
+        if (!abs.A.length && !abs.R.length) msg += `*P.FIXE : R.A.S*`;
+        window.open("https://wa.me/?text=" + encodeURIComponent(msg), '_blank');
+    }
+
+    function shareOpsOnly() {
+        const previewItems = document.querySelectorAll('.preview-item');
+        if (previewItems.length === 0) return;
+        let text = "";
+        previewItems.forEach(item => {
+            text += `${item.querySelector('span').innerText} : ${item.querySelector('b').innerText}\n`;
+        });
+        const msg = `*RÉPARTITION OPS - QP 07*\n---------------------------\n${text}---------------------------\n*TOTAL EFFECTIF: ${document.getElementById('tt').value}*`;
+        window.open("https://wa.me/?text=" + encodeURIComponent(msg), '_blank');
+    }
+
+    renderAll();
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QP 07 - Unified Operations Names</title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; background-color: #1a1a1a; color: #e0e0e0; margin: 0; padding: 10px; font-size: 1.1rem; }
+        .container { max-width: 500px; margin: auto; background: #262626; padding: 15px; border: 1px solid #444; border-radius: 8px; }
+        .header { text-align: center; font-weight: bold; border-bottom: 1px solid #444; padding-bottom: 10px; margin-bottom: 20px; color: #5dade2; font-size: 1.3rem; }
+        .cat-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: bold; background: #333; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+        .num-box { width: 60px; height: 35px; border: 1px solid #5dade2; text-align: center; background: #ffffff; color: #000; font-weight: bold; font-size: 1.2rem; border-radius: 4px; outline: none; }
+        .details { display: none; margin-bottom: 15px; padding: 10px 0; border-bottom: 1px solid #333; }
+        .details.open { display: block; }
+        .item-row { display: flex; justify-content: space-between; align-items: center; font-size: 1rem; margin-bottom: 12px; padding: 6px; border-bottom: 1px solid #2d2d2d; }
+        .item-name { color: #ffffff; font-weight: bold; }
+        .item-job { color: #5dade2; font-size: 0.85rem; display: block; }
+        .status-group { display: flex; gap: 8px; }
+        .status-group label { display: flex; align-items: center; gap: 2px; cursor: pointer; }
+        .status-group input { accent-color: #5dade2; width: 18px; height: 18px; }
+        .add-area { display: flex; gap: 5px; margin-top: 15px; padding: 8px; background: #2d2d2d; border-radius: 5px; }
+        .add-input-name { flex: 2; background: #1a1a1a; border: 1px solid #444; color: white; padding: 8px; border-radius: 4px; }
+        .add-select-job { flex: 1.5; background: #fff; color: #000; border-radius: 4px; font-weight: bold; }
+        .add-btn { flex: 0.5; background: #2874a6; color: white; border: none; border-radius: 4px; font-size: 1.2rem; }
+        .op-block { background: #1e1e1e; padding: 12px; margin-bottom: 15px; border-left: 3px solid #5dade2; border-radius: 4px; }
+        .op-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .op-input { background: #ffffff; color: #000; border: 1px solid #444; padding: 6px; font-size: 0.9rem; border-radius: 4px; font-weight: bold; }
+        .total-box { margin-top: 20px; border-top: 2px solid #444; padding-top: 15px; display: flex; justify-content: space-between; color: #5dade2; font-weight: bold; font-size: 1.2rem; }
+        .live-preview { margin-top: 20px; background: #1a1a1a; border: 1px dashed #5dade2; padding: 10px; border-radius: 5px; font-size: 0.9rem; }
+        .preview-title { color: #5dade2; font-weight: bold; margin-bottom: 8px; text-align: center; border-bottom: 1px solid #333; padding-bottom: 5px; cursor: pointer; }
+        .preview-item { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #262626; }
+        .footer-btns { display: flex; gap: 10px; margin-top: 15px; }
+        .btn { flex: 1; padding: 16px 5px; cursor: pointer; font-weight: bold; border-radius: 5px; font-size: 1rem; border: none; color: white; }
+        .btn-send { background: #2e7d32; }
+        .btn-abs { background: #c62828; }
+        .btn-add-small { background: #444; color: #5dade2; border: 1px solid #5dade2; font-size: 0.8rem; padding: 5px 10px; cursor: pointer; border-radius: 4px; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">QP 07 • <span id="reportDate"></span></div>
+    
+    <div id="main-fields"></div>
+
+    <div class="total-box">
+        <span>TOTAL PRS</span>
+        <input type="number" id="tt" class="num-box" oninput="logic('tt')" style="width: 80px;">
+    </div>
+
+    <div class="footer-btns">
+        <button class="btn btn-send" onclick="shareReport()">PRESENCE</button>
+        <button class="btn btn-abs" onclick="shareAbsence()">ABSENCE</button>
+    </div>
+
+    <div class="live-preview" id="livePreviewArea">
+        <div class="preview-title" onclick="shareOpsOnly()">DÉTAILS DES OPÉRATIONS (Share)</div>
+        <div id="previewContent"></div>
+    </div>
+</div>
+
+<script>
+    let config = [
+        { id: 'bf', label: 'P. FIXE', names: [['MOUSSAFIA LAHCEN', 'Pointeur'], ['BOUTKARIT KASSOU', 'Stationaire'], ['EL MARBOUHY ABDELHADI', 'Stationaire'], ['EL YAMANY LHOUSSAINE', 'Caporal'], ['EL KHAYYAT MOUHA', 'Caporal'], ['EL MSAADY SIDI AHMED', 'Caporal'], ['BOUMRIT MOHAMED', 'Tractoriste'], ['EL HANTIT EL HASSAN', 'Stationaire'], ['LAAZROUDI AMARA', 'Caporal'], ['BADRI MOHAMED', 'Magasinier']]},
+        { id: 'ff', label: 'FAUX FIXÉ', names: [['Mustapha amhal', 'Caporal'], ['Yassine', 'Caporal'], ['Hmad', 'Caporal'], ['Samir', 'Aide pointeur']]},
+        { id: 'gr', label: 'GARDIENS', names: [['H1','Gardien'],['H2','Gardien'],['H3','Gardien'],['H4','Gardien'],['H5','Gardien'],['H6','Gardien'],['H7','Gardien'],['H8','Gardien']]},
+        { id: 'cn', label: 'CONTRÔLEUR', names: [['Youssef', 'Terrain'], ['Ayoube', 'Citerne']]},
+        { id: 'md', label: 'MAIN D\'ŒUVRE', names: [] }
+    ];
+
+    const JOBS_LIST = ["Caporal", "Stationaire", "Surveillance", "Tractoriste", "Gardien", "Contrôleur", "Aide Pointeur", "Pointeur", "Magasinier"];
+    
+    const OP_DATA = ["Arcage", "Arrosage", "Bobinage", "Brumisation", "Cecidomyie", "Charge + Décharge", "Conditionnement ferme", "Contrôle", "Couture", "Débobinage", "Découpage bloc coco", "Découpe de ficelle", "Dégagement (Myrtille)", "Désehrbage", "Désinstallation isonet et adhésif", "Divers", "Eclaircissage (Taille)", "Emballage (Myrtille)", "Encadrement", "Encadrement administratif", "Encadrement support", "Encadrement technique", "Entretien Filet", "Evacuation coco", "Finition de l'évacuation des résidus", "Finition général", "Fixation rampe", "Gardiennage", "Hygienne", "Installation - Ajustement briques", "Installation adhésif", "Installation cornères", "Installation ficelle (Myrtille)", "Installation gouttières", "Installation piquet", "Irrigation + Fertilisation", "Lavage + Chaulage", "Lessivage", "Nettoyage + Evacuation", "Nettoyage gouttières", "Nivellement substrat", "Ouverture des apexes", "Palissage (Myrtille)", "Pépinière", "Pincement", "Plantation", "Pointage", "Pointage et Magasin", "Pose coco", "Pots (Myrtille)", "Ramassage des supports des tiges", "Récolte", "Repmlissage pot", "Séparation palissage", "Surveillance", "Surveillance cultures", "Taille", "Traitement", "Travaux du sol (MR)", "Triporteur (Myrtille)", "Tubing (Myrtille)", "z_Chômé"];
+
+    document.getElementById('reportDate').innerText = `le ${new Date().toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'2-digit'}).replace(/ /g, '-')}`;
+
+    function renderAll() {
+        const fieldsContainer = document.getElementById('main-fields');
+        fieldsContainer.innerHTML = '';
+        config.forEach(item => {
+            fieldsContainer.innerHTML += `
+                <div class="cat-row" onclick="toggleSection('${item.id}')">
+                    <span>${item.label}</span>
+                    <input type="number" id="${item.id}" class="num-box" oninput="logic('${item.id}')" onclick="event.stopPropagation()" value="${item.names.length || '0'}">
+                </div>
+                <div id="details-${item.id}" class="details">
+                    <div id="list-${item.id}">${item.id === 'md' ? '' : renderList(item.id, item.names)}</div>
+                    ${item.id !== 'md' ? `<div class="add-area"><input type="text" id="add-name-${item.id}" class="add-input-name" placeholder="Name"><select id="add-job-${item.id}" class="add-select-job">${JOBS_LIST.map(j => `<option value="${j}">${j}</option>`).join('')}</select><button class="add-btn" onclick="addNewItem('${item.id}')">+</button></div>` : `<div id="op-container"></div><button class="btn-add-small" onclick="addEncBlock()">+ Add Leader</button>`}
+                </div>`;
+        });
+        updateLivePreview();
+    }
+
+    function renderList(id, names) {
+        return names.map((n, idx) => {
+            let controls = (id === 'bf') ? `<div class="status-group"><label>P<input type="radio" name="${id}-${idx}" value="P" checked onchange="updateCount('${id}')"></label><label>A<input type="radio" name="${id}-${idx}" value="A" onchange="updateCount('${id}')"></label><label>R<input type="radio" name="${id}-${idx}" value="R" onchange="updateCount('${id}')"></label></div>` : `<div class="status-group"><input type="checkbox" checked onchange="updateCount('${id}')"></div>`;
+            return `<div class="item-row"><div><span class="item-name">${n[0]}</span><span class="item-job">${n[1]}</span></div>${controls}</div>`;
+        }).join('');
+    }
+
+    function toggleSection(id) {
+        const target = document.getElementById('details-' + id);
+        const isOpen = target.classList.contains('open');
+        document.querySelectorAll('.details').forEach(el => el.classList.remove('open'));
+        if (!isOpen) target.classList.add('open');
+    }
+
+    function addEncBlock() {
+        const blockId = Date.now();
+        document.getElementById('op-container').insertAdjacentHTML('beforeend', `
+            <div class="op-block" id="block-${blockId}">
+                <div class="ops-list">
+                    <div class="op-row">
+                        <select class="op-input op-sel-name" style="flex:2" onchange="updateLivePreview()">
+                            ${OP_DATA.map(o => `<option value="${o}">${o}</option>`).join('')}
+                        </select>
+                        <input type="number" class="op-input md-count" style="width:65px" placeholder="Qty" oninput="sumMD()">
+                    </div>
+                </div>
+                <button class="btn-add-small" onclick="addOpToBlock('${blockId}')">+ Op</button>
+            </div>`);
+    }
+
+    function addOpToBlock(id) {
+        document.querySelector(`#block-${id} .ops-list`).insertAdjacentHTML('beforeend', `
+            <div class="op-row">
+                <select class="op-input op-sel-name" style="flex:2" onchange="updateLivePreview()">
+                    ${OP_DATA.map(o => `<option value="${o}">${o}</option>`).join('')}
+                </select>
+                <input type="number" class="op-input md-count" style="width:65px" placeholder="Qty" oninput="sumMD()">
+            </div>`);
+    }
+
+    function sumMD() {
+        let total = 0;
+        document.querySelectorAll('.md-count').forEach(i => total += parseFloat(i.value) || 0);
+        document.getElementById('md').value = total;
+        logic('md');
+    }
+
+    function addNewItem(id) {
+        const nameInput = document.getElementById('add-name-' + id);
+        const jobSelect = document.getElementById('add-job-' + id);
+        if (!nameInput.value.trim()) return;
+        config.find(c => c.id === id).names.push([nameInput.value.trim(), jobSelect.value]);
+        renderAll();
+        toggleSection(id);
+    }
+
+    function updateCount(id) {
+        const selector = id === 'bf' ? `input[value="P"]:checked` : `input[type="checkbox"]:checked`;
+        document.getElementById(id).value = document.querySelectorAll(`#list-${id} ${selector}`).length;
+        logic(id);
+    }
+
+    function logic(src) {
+        let bf = +document.getElementById('bf').value, ff = +document.getElementById('ff').value, gr = +document.getElementById('gr').value, cn = +document.getElementById('cn').value, md = +document.getElementById('md').value, tt = +document.getElementById('tt').value;
+        if (src !== 'tt') document.getElementById('tt').value = bf + ff + gr + cn + md;
+        else document.getElementById('md').value = Math.max(0, tt - (bf + ff + gr + cn));
+        updateLivePreview();
+    }
+
+    function updateLivePreview() {
+        let summary = {};
+        
+        let encCount = 0;
+        let pointCount = 0;
+        let cleanCount = 0;
+        let survCount = 0;
+
+        ['bf', 'ff'].forEach(catId => {
+            document.querySelectorAll(`#list-${catId} .item-row`).forEach(row => {
+                const isPresent = catId === 'bf' ? row.querySelector('input[value="P"]:checked') : row.querySelector('input[type="checkbox"]:checked');
+                if (isPresent) {
+                    const job = row.querySelector('.item-job').innerText.toLowerCase();
+                    if (job.includes('caporal') || job.includes('stationaire')) {
+                        encCount++;
+                    } else if (job.includes('pointeur') || job.includes('magasinier') || job.includes('aide pointeur')) {
+                        pointCount++;
+                    } else if (job.includes('tractoriste')) {
+                        cleanCount++;
+                    } else if (job.includes('surveillance')) {
+                        survCount++;
+                    }
+                }
+            });
+        });
+
+        // تعيين القيم باستخدام أسماء OP_DATA بالضبط
+        if (encCount > 0) summary['Encadrement'] = encCount;
+        if (pointCount > 0) summary['Pointage et Magasin'] = pointCount;
+        if (cleanCount > 0) summary['Nettoyage + Evacuation'] = cleanCount;
+        if (survCount > 0) summary['Surveillance'] = survCount;
+
+        // دمج عمليات MD اليدوية
+        document.querySelectorAll('.op-row').forEach(row => {
+            let op = row.querySelector('.op-sel-name').value;
+            let qty = parseFloat(row.querySelector('.md-count').value) || 0;
+            if (qty > 0) summary[op] = (summary[op] || 0) + qty;
+        });
+
+        // Gardien & Control
+        let gr = +document.getElementById('gr').value;
+        let cn = +document.getElementById('cn').value;
+        if (gr > 0) summary['Gardiennage'] = (summary['Gardiennage'] || 0) + gr;
+        if (cn > 0) summary['Contrôle'] = (summary['Contrôle'] || 0) + cn;
+
+        let html = "";
+        for (let op in summary) {
+            html += `<div class="preview-item"><span>» ${op}</span> <b>${summary[op].toString().padStart(2, '0')}</b></div>`;
+        }
+        document.getElementById('previewContent').innerHTML = html || '<div style="text-align:center; color:#777;">Aucune donnée</div>';
+    }
+
+    function shareReport() {
+        const msg = `\`QP 07\`• \`\`\`${document.getElementById('reportDate').innerText}\`\`\`\n---------------------------------------------\n» MAIN D'ŒUVRE      :  ${document.getElementById('md').value.toString().padStart(2, '0')}\n» POSTE FIXE            :  ${document.getElementById('bf').value.toString().padStart(2, '0')}\n» FAUX FIXÉ               :  ${document.getElementById('ff').value.toString().padStart(2, '0')}\n» GARDIENS          	    :  ${document.getElementById('gr').value.toString().padStart(2, '0')}\n» Contrôleur               :  ${document.getElementById('cn').value.toString().padStart(2, '0')}\n---------------------------------------------\n\`TOTAL          :${document.getElementById('tt').value}\``;
+        window.open("https://wa.me/?text=" + encodeURIComponent(msg), '_blank');
+    }
+
+    function shareAbsence() {
+        let abs = {A:[], R:[]};
+        document.querySelectorAll(`#list-bf .item-row`).forEach(row => {
+            const sel = row.querySelector('input:checked');
+            if(sel && sel.value !== 'P') abs[sel.value].push(row.querySelector('.item-name').innerText);
+        });
+        let msg = `\`QP 07\` • \`\`\`${document.getElementById('reportDate').innerText}\`\`\`\n-----------------------------\n`;
+        if (abs.A.length) msg += `*P.FIXE Absent :*\n` + abs.A.map(a => `» ${a}`).join('\n') + `\n`;
+        if (abs.R.length) msg += `*P.FIXE Repos :*\n` + abs.R.map(r => `» ${r}`).join('\n');
+        if (!abs.A.length && !abs.R.length) msg += `*P.FIXE : R.A.S*`;
+        window.open("https://wa.me/?text=" + encodeURIComponent(msg), '_blank');
+    }
+
+    function shareOpsOnly() {
+        const previewItems = document.querySelectorAll('.preview-item');
+        if (previewItems.length === 0) return;
+        let text = "";
+        previewItems.forEach(item => {
+            text += `${item.querySelector('span').innerText} : ${item.querySelector('b').innerText}\n`;
+        });
+        const msg = `*RÉPARTITION OPS - QP 07*\n---------------------------\n${text}---------------------------\n*TOTAL EFFECTIF: ${document.getElementById('tt').value}*`;
+        window.open("https://wa.me/?text=" + encodeURIComponent(msg), '_blank');
+    }
+
+    renderAll();
+</script>
+</body>
+</html>
